@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>丹德林森林：守護者傳說</title>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep-green: #05110c; 
+            --card-green: rgba(11, 37, 26, 0.95); 
+            --accent-yellow: #f1c40f;
+            --text-white: #ffffff;
+            --text-light: #e0e0e0;
+            --btn-green: #27ae60;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'M PLUS Rounded 1c', "Microsoft JhengHei", "微軟正黑體", sans-serif;
+            background-color: var(--bg-deep-green);
+            color: var(--text-white);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #game-wrapper {
+            width: 95%;
+            max-width: 850px;
+            background-color: var(--card-green);
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.6);
+            position: relative;
+            min-height: 400px;
+        }
+
+        #content-area {
+            line-height: 1.8;
+            font-size: 1.15rem;
+            margin-bottom: 30px;
+        }
+
+        h2 {
+            color: var(--accent-yellow);
+            border-bottom: 2px solid var(--accent-yellow);
+            padding-bottom: 10px;
+            margin-top: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        #options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 2px solid var(--text-white);
+            color: var(--text-white);
+            padding: 15px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            text-align: left;
+            transition: all 0.2s ease;
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+        }
+
+        .option-btn:hover {
+            background-color: var(--btn-green);
+            border-color: var(--btn-green);
+            transform: translateX(5px);
+        }
+
+        #feedback-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.92);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #feedback-box {
+            background-color: #05110c; 
+            color: #f0f0f0;
+            width: 80%;
+            max-width: 500px;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 0 30px rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        #feedback-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: block;
+            color: var(--accent-yellow);
+        }
+
+        #feedback-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            display: block;
+        }
+
+        .close-btn {
+            background-color: var(--text-white);
+            color: #333;
+            padding: 10px 30px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+        }
+
+        .highlight {
+            color: var(--accent-yellow);
+            font-weight: bold;
+        }
+
+        .story-context {
+            font-style: normal;
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--accent-yellow);
+        }
+
+        #dog-animation-area {
+            width: 100px;
+            height: 100px;
+            position: relative;
+            margin-bottom: 15px;
+            font-size: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #dog-sprite { position: absolute; }
+        #effect-icon, #effect-icon-2 { position: absolute; font-size: 40px; opacity: 0; }
+
+        @keyframes dogJump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-30px); } }
+        @keyframes heartPop { 0% { opacity: 0; transform: scale(0.5) translateY(0); } 50% { opacity: 1; transform: scale(1.2) translateY(-40px); } 100% { opacity: 0; transform: scale(1) translateY(-50px); } }
+        .correct-animation #dog-sprite { animation: dogJump 0.6s ease-in-out; }
+        .correct-animation #effect-icon { animation: heartPop 1s ease-out forwards; color: #e74c3c; opacity: 1; }
+
+        @keyframes tearDrop { 0% { opacity: 0; transform: translateY(-10px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(20px); } }
+        .wrong-animation #effect-icon { animation: tearDrop 1s infinite; left: 15px; top: 35px; opacity: 1; color: #3498db;}
+        .wrong-animation #effect-icon-2 { animation: tearDrop 1s infinite; animation-delay: 0.3s; right: 15px; top: 35px; opacity: 1; color: #3498db;}
+
+        .ending-dog-container { font-size: 1.2em; margin-left: 15px; pointer-events: none; }
+        @keyframes happyWiggle { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.1) rotate(10deg); } }
+        @keyframes sadFade { 0%, 100% { opacity: 1; transform: translateY(0); } 50% { opacity: 0.5; transform: translateY(3px); } }
+        .happy-dog { animation: happyWiggle 0.8s infinite ease-in-out; display: inline-block; }
+        .sad-dog { animation: sadFade 2.5s infinite ease-in-out; display: inline-block; filter: grayscale(0.8); }
+
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <div id="content-area"></div>
+    <div id="options-container"></div>
+</div>
+
+<div id="feedback-overlay">
+    <div id="feedback-box">
+        <div id="dog-animation-area">
+            <div id="dog-sprite">🐕</div>
+            <div id="effect-icon">💧</div>
+            <div id="effect-icon-2">💧</div>
+        </div>
+        <span id="feedback-title"></span>
+        <span id="feedback-text"></span>
+        <button class="close-btn" onclick="closeFeedback()">繼續</button>
+    </div>
+</div>
+
+<script>
+    /* 🌲 Web Audio API 即時音訊合成系統 🌲 */
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let ambianceSource = null;
+
+    // 1. 背景森林幽鳴感合成
+    function startForestAmbiance() {
+        if (ambianceSource) return;
+        
+        const bufferSize = audioCtx.sampleRate * 2;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(400, audioCtx.currentTime);
+
+        const lfo = audioCtx.createOscillator();
+        lfo.frequency.setValueAtTime(0.2, audioCtx.currentTime);
+        const lfoGain = audioCtx.createGain();
+        lfoGain.gain.setValueAtTime(150, audioCtx.currentTime);
+
+        const gainNode = audioCtx.createGain();
+        gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+        noise.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        lfo.start();
+        noise.start();
+        ambianceSource = noise;
+    }
+
+    // 2. 震撼的樹木接連崩塌聲 (震撼且久)
+    function playCatastropheSound() {
+        for (let i = 0; i < 6; i++) {
+            setTimeout(() => {
+                const osc = audioCtx.createOscillator();
+                const noiseGain = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(40 + Math.random() * 20, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 1.5);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(200, audioCtx.currentTime);
+
+                noiseGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5);
+
+                osc.connect(filter);
+                filter.connect(noiseGain);
+                noiseGain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 1.5);
+            }, i * 400); 
+        }
+    }
+
+    // 3. 修改處：鳥鳴或是煥然一新的聲音 (升級版)
+    function playRenewalSound() {
+        for (let i = 0; i < 8; i++) {
+            setTimeout(() => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                
+                // 模擬清脆鳥鳴的高頻點陣
+                const baseFreq = 1800 + Math.random() * 1200;
+                osc.frequency.setValueAtTime(baseFreq, audioCtx.currentTime);
+                // 快速的頻率掃描營造啾啾聲
+                osc.frequency.exponentialRampToValueAtTime(baseFreq + 600, audioCtx.currentTime + 0.05);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq - 200, audioCtx.currentTime + 0.15);
+
+                gain.gain.setValueAtTime(0, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            }, i * 120); // 連續對鳴感
+        }
+    }
+
+    // 基本答題音效
+    function playSuccessSound() {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+    }
+
+    function playErrorSound() {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+    }
+
+    const gameData = [
+        {
+            id: 'intro',
+            title: "故事開場",
+            context: "你踏入神祕的「丹德林森林」，空氣中飄著發光的蒲公英。<br><br>繫著領巾的米克斯 Dandelion 突然衝出，焦急地扯著你的褲管吠叫。順著牠的視線，灰色的「揮霍迷霧」正大片蔓延，所到之處森林盡失色彩。<br><br>你需要跟著 Dandelion 解決接踵而來的難題，驅散迷霧，才能找回森林的生機！",
+            options: [{ text: "出發拯救森林！🐾", next: 'task1' }]
+        },
+        {
+            id: 'task1',
+            title: "😈 第一關：森林裡的鋼鐵怪獸",
+            context: "突然，地面劇烈震動！一隻廢棄鋼鐵組成的「伐木怪獸」從迷霧中現身，巨型電鋸正揮向百年老樹。Dandelion 衝上前勇敢狂吠，試圖阻止怪獸。<br><br>怪獸停下動作，轉過頭冷冷地俯視你：<br>「人類，又是來拿免費資源的嗎？你知道我每吞掉一公噸的『原生紙漿』，這片森林就要消失多少夥伴嗎？答不出來，我就繼續砍！」",
+            question: "生產一公噸的原生紙漿（普通衛生紙），大約要犧牲幾棵樹？",
+            options: [
+                { text: "(A) 5 棵", isCorrect: false },
+                { text: "(B) 12 棵", isCorrect: false },
+                { text: "(C) 20 棵", isCorrect: true, next: 'task2' }
+            ],
+            note: "答對了！生產一公噸原生紙漿大約需要犧牲 20 棵大樹。救命啊汪！"
+        },
+        {
+            id: 'task2',
+            title: "💎 第二關：神祕寶箱與密碼解鎖",
+            context: "「卡嚓！」 伐木怪獸的電鋸應聲卡死，牠不甘心地低吼一聲，轉身縮回濃濃的揮霍迷霧中。<br><br>Dandelion 開心地跳起來舔了舔你的手，隨即在樹根下發現了一個發光的森林寶箱。寶箱上刻著一行謎題：<br>「替代能量是驅散迷霧的關鍵。如果我們能完全不再砍樹…」<br><br>Dandelion 歪著頭看著你，似乎在等待你解開這道保險箱密碼。",
+            question: "使用「100%再生紙漿」製造蒲公英衛生紙，可以減少多少比例的森林砍伐？",
+            options: [
+                { text: "(A) 30%", isCorrect: false },
+                { text: "(B) 50%", isCorrect: false },
+                { text: "(C) 100%", isCorrect: true, next: 'task3' }
+            ],
+            note: "答對了！寶箱自動彈開，裡面射出一道耀眼的綠光，所到之處，「揮霍迷霧」似乎變淡了一些。我們堅持不砍任何一棵原生樹木，資源循環讓森林完整度維持在 100%！"
+        },
+        {
+            id: 'task3',
+            title: "🛡️ 第三關：森林衛兵的通行證",
+            context: "你們帶著神祕道具繼續前進，幾隻松鼠衛兵突然從天而降，攔住去路！<br><br>「慢著！迷霧猖獗，想進核心森林，必須出示對森林友善的『身分證』，否則不准通行！」",
+            question: "如果要挑選真正對森林友善、減少環境負擔的產品，應該優先認明哪一種標章？",
+            options: [
+                { text: "(A) 超級便宜標章", isCorrect: false },
+                { text: "(B) FSC 森林管理認證", isCorrect: true, next: 'task4' },
+                { text: "(C) 包裝華麗標章", isCorrect: false }
+            ],
+            note: "汪！FSC 標章代表產品來自負責任的森林管理，是森林認可的通行證喔！"
+        },
+        {
+            id: 'task4',
+            title: "🧖 第四關：純淨的雲朵聖殿",
+            context: "通過松鼠關卡後，你們來到霧氣繚繞的雲朵聖殿，中央的金色熔爐正燃燒著強大火光。<br><br>大祭司微笑著看著 Dandelion 說：「勇敢的旅人，雖然我們使用資源循環的回收紙，但為了讓人類用得安心，我們施加了最強大的烈火洗禮。你知道這道魔法需要幾度高溫，才能確保髒東西都消失嗎？」",
+            question: "為了保證超級衛生，蒲公英會用幾度的「超高溫殺菌」來洗禮每一抽衛生紙？",
+            options: [
+                { text: "(A) 100°C", isCorrect: false },
+                { text: "(B) 200°C", isCorrect: false },
+                { text: "(C) 400°C", isCorrect: true, next: 'task5' }
+            ],
+            note: "燙燙燙！400°C 以上的高溫殺菌，髒東西一個也跑不掉，跟原生紙漿一樣乾淨喔！"
+        },
+        {
+            id: 'task5',
+            title: "🚽 第五關：消失的魔法（急！）",
+            context: "離開聖殿後，你的肚子突然一陣翻騰——咕嚕咕嚕！糟糕，急意來襲！你趕緊帶著 Dandelion 衝進前方一間木頭廁所。<br><br>這時你想起，剛才在第一關獲得的寶箱獎勵是「蒲公英環保衛生紙」，正好可以派上用場！你趕緊拿出來，應付這場燃眉之急。<br><br>解決完人生大事後，你正準備沖水，卻驚覺一個驚人的事實：這裡竟然沒有垃圾桶！你手裡抓著剛用完的「救星」，再看著眼前的馬桶，與 Dandelion 歪著頭疑惑的眼神……這真的能施展「消失魔法」直接丟進去嗎？",
+            question: "蒲公英衛生紙用完後，可以施展「消失魔法」直接丟進馬桶嗎？",
+            options: [
+                { text: "(A) 可以！它遇到水會慢慢分解消失", isCorrect: true, next: 'task6' },
+                { text: "(B) 不行！馬桶會尖叫然後塞住", isCorrect: false },
+                { text: "(C) 要看馬桶今天有沒有胃口", isCorrect: false }
+            ],
+            note: "呼~ 好險你選對了！蒲公英環保衛生紙分子間構造鬆軟、纖維短，在水流快速運轉下，即能分散為細小纖維，沖入馬桶沒問題！肚子舒服了，我們繼續拯救森林！"
+        },
+        {
+            id: 'task6',
+            title: "🌬️ 第六關：風之塔的終極能量",
+            context: "走出廁所，你們來到了最後的關卡——一座高聳入雲的「風之塔」。塔頂巨大的葉片正在迎風旋轉，發出呼呼聲響，將遠處殘餘的「揮霍迷霧」通通吹散。Dandelion 開心地在塔下的草地上打滾，這裡的空氣特別清新，充滿了青草的味道。<br><br>原來，這座負責製造錄色衛生紙的魔法工廠，連能源都很講究.大祭司指著風塔告訴你，這是為了讓環保更徹底。",
+            question: "蒲公英環保衛生紙的生產工廠，為什麼要使用「風力發電」來製造衛生紙？",
+            options: [
+                { text: "(A) 為了讓工廠吹起來比較涼快", isCorrect: false },
+                { text: "(B) 為了降低碳排放，讓每捲衛生紙的「碳足跡」更低、更環保", isCorrect: true, next: 'final_choice' },
+                { text: "(C) 因為風力發電比較便宜，可以賺更多錢", isCorrect: false }
+            ],
+            note: "沒續！利用風力發電降低碳排放，讓每捲衛生紙的「碳足跡」更低，綠色生產讓守護森林更徹底！"
+        },
+        {
+            id: 'final_choice',
+            title: "🌟 最終抉擇：你要與誰並肩前行？",
+            context: "「揮霍迷霧」散去，森林出口出現了一道光。這時，一隻純白、精緻得像藝術品的貴賓犬 Andante 從光芒中優雅走來。牠是來自「人類都市」的使者，帶著你熟悉的、那種追求極致潔白與柔軟的文明氣息，邀請你離開這座充滿草屑與泥土的森林。面對出口，你必須在兩條路之間做出抉擇：<br><br>🐩 <strong>選擇 A：【原生紙漿衛生紙】</strong>（跟隨貴賓犬 Andante）<br>追求極致的白皙與柔軟。貴賓犬 Andante 優雅地看著你：「跟我走吧！享受最無瑕的原生觸感。雖然這代表必須持續向森林索取原生木材，但你能換取不需要妥協的舒適。這點犧牲，值得吧？」<br><br>🐕 <strong>選擇 B：【環保衛生紙】</strong>（留在 Dandelion 身邊）<br>守護森林的溫度與永續。沾著草屑的 Dandelion 輕輕蹭了蹭你的手掌，眼神充滿信賴。牠陪你闖過怪獸、解開寶箱，正期待你留下來，一起守護這片救回來的綠意。<br><br>這不只是一個產品的選擇，更是你想與誰一起走下去：",
+            options: [
+                { text: "【選擇：原生紙漿衛生紙】 (隨 Andante 離去，追求極致舒適)", next: 'ending_a' },
+                { text: "【選擇：環保衛生紙】 (與 Dandelion 並肩，守護綠意)", next: 'ending_b' }
+            ]
+        },
+        {
+            id: 'ending_a',
+            title: "🌫️ 結局 A：【無暇的寂靜】",
+            context: "你轉過身，踏上 Andante 腳下那條潔白如雲朵的秘徑。Andante 優雅地領著你前行，四周瀰漫著高級的香氣，一切都顯得那麼完美、純淨且舒適。<br><br>然而，當你回頭望去，原本翠綠的丹德林森林正迅速褪色。因為你對極致潔白的追求，揮霍迷霧重新籠罩了森林。遠處傳來伐木怪獸刺耳的電鋸聲——你知道，為了你腳下的這份舒適，那片剛獲救的綠意正再次倒下。<br><br>Dandelion 獨自站在交界處，看著你遠去的背影。他沒有追上來，只是安靜地坐在那裡，守著那片即將消失的家園。<br><br>⚠️<strong>消失的代價：</strong> 你選擇了原生紙漿的極致體驗。這份白皙背後，是每年數萬公頃原始林的消失與大量的碳排放。舒適雖然真實，但森林的哭泣也同樣真實。下一次，你會做出不一樣的決定嗎？",
+            options: [{ text: "回到過去重新選擇 ⏳", next: 'intro' }]
+        },
+        {
+            id: 'ending_b',
+            title: "🌟 結局 B：【森林守護者】",
+            context: "你握住 Dandelion 溫暖的掌心，按下魔法轉化的那一刻，整片丹德林森林綻放出耀眼的綠光。<br><br>Dandelion 興奮地繞著你打轉，脖子上的舊領巾隨風飛揚。你手中的那捲蒲公英衛生紙化作無數種子，飛向剛剛受傷的土地。原本枯萎的樹木重新抽芽，揮霍迷霧徹底消散。<br><br>「汪！謝謝你留下來。」 Dandelion 蹭了蹭你，眼神滿是信賴。你知道，你選擇的每一抽「蒲公英」，都讓這片森林多了一個呼吸的機會。你不只是過客，更是這片綠色奇蹟的守護者。<br><br>謝謝你支持 100% 再生紙漿。因為你的抉擇，樹木免於被砍伐。這場冒險結束了，但你對地球的溫柔才正要開始！",
+            options: [{ text: "重回森林冒險 🐾", next: 'intro' }]
+        }
+    ];
+
+    let currentStepId = 'intro';
+    let nextStepId = '';
+
+    function initGame() {
+        const contentArea = document.getElementById('content-area');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackOverlay = document.getElementById('feedback-overlay');
+        const feedbackBox = document.getElementById('feedback-box');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackText = document.getElementById('feedback-text');
+        const dogSprite = document.getElementById('dog-sprite');
+        const effectIcon = document.getElementById('effect-icon');
+        const effectIcon2 = document.getElementById('effect-icon-2');
+
+        window.renderStep = function(stepId) {
+            const step = gameData.find(s => s.id === stepId);
+            if (!step) return;
+            currentStepId = stepId;
+            
+            let titleHtml = `<h2>${step.title}`;
+            if (stepId === 'ending_b') {
+                titleHtml += ` <span class="ending-dog-container happy-dog">🐕✨</span>`;
+            } else if (stepId === 'ending_a') {
+                titleHtml += ` <span class="ending-dog-container sad-dog">🐕🌫️</span>`;
+            }
+            titleHtml += `</h2>`;
+            
+            contentArea.innerHTML = titleHtml + `<div class="story-context">${step.context}</div>` + (step.question ? `<p class="highlight">${step.question}</p>` : "");
+
+            optionsContainer.innerHTML = '';
+            step.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerHTML = opt.text;
+                btn.onclick = () => {
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    if (currentStepId === 'intro') startForestAmbiance();
+
+                    if (opt.isCorrect === undefined) {
+                        if (opt.next === 'ending_a') {
+                            playCatastropheSound();
+                        } 
+                        else if (opt.next === 'ending_b') {
+                            playRenewalSound(); // 改進後的鳥鳴音效
+                        }
+                        renderStep(opt.next);
+                    } else if (opt.isCorrect) {
+                        playSuccessSound();
+                        showFeedback("💡 Dandelion 筆記", step.note, opt.next, true);
+                    } else {
+                        playErrorSound();
+                        showFeedback("再想一下", "森林正在等待你拯救...", null, false);
+                    }
+                };
+                optionsContainer.appendChild(btn);
+            });
+            window.scrollTo(0, 0);
+        };
+
+        window.showFeedback = function(title, text, next, isCorrect) {
+            feedbackTitle.innerText = title;
+            feedbackText.innerText = text;
+            nextStepId = next;
+            feedbackBox.classList.remove('correct-animation', 'wrong-animation');
+            
+            if (isCorrect) {
+                dogSprite.innerText = "🐕";
+                effectIcon.innerText = "❤️";
+                feedbackBox.classList.add('correct-animation');
+            } else {
+                dogSprite.innerText = "🐕";
+                effectIcon.innerText = "💧";
+                effectIcon2.innerText = "💧";
+                feedbackBox.classList.add('wrong-animation');
+            }
+            feedbackOverlay.style.display = 'flex';
+        };
+
+        window.closeFeedback = function() {
+            feedbackOverlay.style.display = 'none';
+            if (nextStepId) renderStep(nextStepId);
+        };
+
+        renderStep('intro');
+    }
+
+    document.addEventListener('DOMContentLoaded', initGame);
+</script>
+
+</body>
+</html>
